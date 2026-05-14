@@ -1,67 +1,85 @@
-# claude-skill
+# igo-katalon (Claude Code plugin)
 
-Team Claude skills for the automation team — standardize Katalon/Groovy workflows, reduce time spent on repetitive tasks, cut down on flaky tests, and align on shared conventions.
+Team Claude skills for the iGO.UI.Tests automation project — Katalon/Groovy code review, test scaffolding, failure analysis, Jira intake, and 10+ more.
 
-Each skill is a folder containing a `SKILL.md` that Claude Code auto-loads when you work in a Katalon project. Some skills can also be invoked manually via `/skill-name` in Claude Code.
+Distributed as a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) with `.claude-plugin/plugin.json`. The legacy junction-based install (`install.ps1` / `install.sh`) is kept as a fallback.
 
 ## Requirements
 
-- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) installed (`npm install -g @anthropic-ai/claude-code`)
-- Windows 10+ (PowerShell) or macOS / Linux (bash)
+- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) v2.1+ (`npm install -g @anthropic-ai/claude-code`)
 - `git`
+- Windows / macOS / Linux
 
-## Installation
+## Installation (recommended — plugin mode)
 
-### Windows
-
-```powershell
-# Clone the repo anywhere (e.g. D:\dev\claude-skill)
-git clone <REPO_URL> D:\dev\claude-skill
-cd D:\dev\claude-skill
-
-# Run install (no Admin required — uses directory junctions)
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-### macOS / Linux
+### One-time setup for each team member
 
 ```bash
-git clone <REPO_URL> ~/dev/claude-skill
-cd ~/dev/claude-skill
+# 1. Add this repo as a marketplace in Claude Code
+/plugin marketplace add nghiabui-kms/claude-skill
 
+# 2. Install the plugin
+/plugin install igo-katalon@igo-team
+```
+
+That's it. Skills become available as `/igo-katalon:<skill-name>` (e.g., `/igo-katalon:katalon-code-review`).
+
+### Updating
+
+```bash
+/plugin update igo-katalon
+/reload-plugins
+```
+
+No restart needed. Hot-reload picks up changes immediately.
+
+### Migrating from the old junction install
+
+If you previously ran `install.ps1` / `install.sh`, run the cleanup script once:
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\migrate-to-plugin.ps1
+```
+
+This removes old junctions from `~/.claude/skills/` so they don't conflict with the plugin-namespaced skills.
+
+## Local development (for skill authors)
+
+When developing or testing a skill before committing, mount the repo as a local plugin:
+
+```bash
+# Run Claude Code with this repo loaded as a plugin for the session
+claude --plugin-dir <path-to-repo>
+
+# After editing a skill, reload without restarting
+/reload-plugins
+```
+
+The `--plugin-dir` flag overrides any installed version of the same plugin for that session — perfect for testing changes you're about to PR.
+
+## Fallback install (junction-based)
+
+If your team isn't on Claude Code v2.1+ yet, or if `/plugin install` fails in your environment, use the legacy junction install:
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+# macOS / Linux
 chmod +x install.sh
 ./install.sh
 ```
 
-After installation, **restart Claude Code** (`exit`, then `claude`) to load the new skills.
-
-Verify inside Claude Code:
-
-```
-What skills are available?
-```
-
-Or type `/katalon-` — autocomplete should list the skills.
-
-## Updating
-
-```bash
-cd <repo-folder>
-git pull
-```
-
-You do **not** need to re-run `install.ps1` / `install.sh` — junctions/symlinks automatically follow updated files. Only re-run install when:
-- A **new** skill is added to the repo
-- A skill is renamed or deleted
-
-After updating, restart Claude Code.
+With this method, skills are unnamespaced — `/katalon-code-review` instead of `/igo-katalon:katalon-code-review`.
 
 ## Skills overview
 
 | Skill | Purpose |
 |---|---|
+| `katalon-code-review` | Review Groovy/Katalon test code or PR diffs |
 | `katalon-carrier-scanner` | Scan carrier info in test data |
-| `katalon-codebase-scanner` | Index the Katalon codebase, find test cases / keywords / objects |
+| `katalon-codebase-scanner` | Index the codebase, find test cases / keywords / objects |
 | `katalon-confirm-comment-drafter` | Draft team-standard confirmation comments |
 | `katalon-convention-linter` | Lint Katalon code against team conventions |
 | `katalon-execute-and-fix` | Run tests and auto-fix simple failures |
@@ -74,53 +92,41 @@ After updating, restart Claude Code.
 | `katalon-testdata-mapper` | Map test data between environments |
 | `katalon-testscript-generator` | Generate boilerplate test scripts |
 | `katalon-workflow-router` | Route requests to the right skill |
-| `katalon-code-review` | Review Groovy/Katalon code or PR diffs |
 
-See the `SKILL.md` inside each folder for full details.
-
-## How skills work
-
-- **Auto-invocation**: Claude Code reads the `description` from the frontmatter and auto-loads a skill when the context matches (e.g., you paste a Katalon test case → `katalon-code-review` may activate on its own).
-- **Manual invocation**: type `/skill-name` to call a specific skill (e.g., `/katalon-code-review`). Useful when you want to guarantee a skill is used, or when the skill has `disable-model-invocation: true`.
-
-Tip: if a skill doesn't auto-trigger, rephrase your request with relevant keywords (e.g., "review this Katalon test case…") or invoke it manually.
+Invoke any with `/igo-katalon:<skill-name>` (plugin mode) or just `/<skill-name>` (fallback junction mode).
 
 ## Repo structure
 
 ```
 claude-skill/
-├── README.md
-├── CONTRIBUTING.md
-├── install.ps1                       # Windows
-├── install.sh                        # macOS / Linux
+├── .claude-plugin/
+│   ├── plugin.json                 # Plugin manifest
+│   └── marketplace.json            # Marketplace listing (for /plugin install)
 ├── skills/
 │   ├── katalon-code-review/
 │   │   └── SKILL.md
-│   ├── katalon-carrier-scanner/
-│   │   └── SKILL.md
 │   └── ...
-└── _shared/                          # Helper scripts shared across skills
-    └── scripts/
-        ├── find_latest_report.py
-        └── parse_junit.py
+├── README.md
+├── CONTRIBUTING.md
+├── install.ps1                     # Legacy junction install (Windows)
+├── install.sh                      # Legacy junction install (Unix)
+└── migrate-to-plugin.ps1           # Cleanup old junctions when switching to plugin
 ```
-
-After running `install`, each folder under `skills/` is linked as a junction (Windows) or symlink (macOS/Linux) into `~/.claude/skills/`.
 
 ## Troubleshooting
 
 | Symptom | Resolution |
 |---|---|
-| `/skill-name` doesn't appear in autocomplete | Re-run the install script, restart Claude Code |
-| `Unknown skill: <name>` | Skill folder is missing `SKILL.md` or has invalid frontmatter. See `CONTRIBUTING.md` |
-| Skill is loaded but Claude doesn't follow it | Rephrase the request more explicitly, or invoke manually via `/skill-name` |
-| Windows reports "operation requires elevation" | Junctions don't need admin — re-check the script uses `mklink /J`, not `/D` |
-| macOS/Linux: deleted skills still appear | Remove the symlink manually from `~/.claude/skills/`, then re-run `install.sh` |
+| `/igo-katalon:...` doesn't autocomplete | Run `/reload-plugins`. If still missing, check `/plugin list` shows `igo-katalon`. |
+| `Plugin not found in marketplace` | Verify `/plugin marketplace list` shows `igo-team`. Re-add with `/plugin marketplace add <your-org>/claude-skill`. |
+| Old `/katalon-code-review` (without prefix) still works alongside plugin | You have both junction install + plugin install. Run `migrate-to-plugin.ps1` to clean up. |
+| `Plugin not loading` after edit | Run `/reload-plugins`. If issue persists, check `plugin.json` is valid JSON and `name` matches across plugin.json and marketplace.json. |
+| Claude doesn't follow the skill | Rephrase request with more keywords from the skill's description, or invoke manually via `/igo-katalon:<skill>`. |
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to add new skills, naming conventions, and the PR review checklist.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). The skill authoring rules are unchanged — only the install/distribution mechanism is new.
 
 ## License
 
-Internal — for team use only.
+Internal — for iGO team use only.

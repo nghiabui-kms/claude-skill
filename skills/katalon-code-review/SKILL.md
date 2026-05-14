@@ -1,6 +1,6 @@
 ---
 name: katalon-code-review
-description: Reviews Groovy/Katalon test code in the iPipeline framework — test cases under Test Cases/Clients/, page objects under Keywords/ipipeline/pages/, and PR diffs touching them. **Default behavior when no file is specified: review current pending git changes (staged + unstaged + untracked .groovy files).** Enforces team-specific rules — completeAllRequiredFields for all form filling, Page.As() for all page interactions, Perform.* over WebUI.*, CommonPage → ClientCommonPage → SpecificPage inheritance, "Step N:" / "VP:" markers, JSON-driven data from DataStorage/Seeds/, plus the team's 12 recurring review issues. Use whenever the user shares any .groovy file from this codebase, a PR/diff touching Test Cases/ or Keywords/ipipeline/, or asks "review", "check", "audit", "looks good?", "feedback", "review my changes", "review my work" — even without an explicit file/path. Triggers on identifiers like "Perform.", "Page.As", "completeAllRequiredFields", "completeRequiredField", "ipipeline.pages", "CommonPage", "ClientCommonPage", "DataHelper.JSON", "GlobalVariable.DEFAULT_TIMEOUT", "GlobalVariable.LONG_TIMEOUT", "smartOR", "baseOR", "CossScreenFrame", "FailureHandling.STOP_ON_FAILURE".
+description: Reviews Groovy/Katalon test code in the iPipeline framework — test cases under Test Cases/Clients/, page objects under Keywords/ipipeline/pages/, and PR diffs touching them. **Default behavior when no file is specified: detect the current git branch and review the full PR-equivalent scope — all commits on the feature branch since branching from main/master PLUS any uncommitted changes on top. On main/master itself, reviews uncommitted only.** Enforces team-specific rules — completeAllRequiredFields for all form filling, Page.As() for all page interactions, Perform.* over WebUI.*, CommonPage → ClientCommonPage → SpecificPage inheritance, "Step N:" / "VP:" markers, JSON-driven data from DataStorage/Seeds/, plus the team's 12 recurring review issues. Use whenever the user shares any .groovy file from this codebase, a PR/diff touching Test Cases/ or Keywords/ipipeline/, or asks "review", "check", "audit", "looks good?", "feedback", "review my changes", "review my work", "review my PR", "review my branch" — even without an explicit file/path. Triggers on identifiers like "Perform.", "Page.As", "completeAllRequiredFields", "completeRequiredField", "ipipeline.pages", "CommonPage", "ClientCommonPage", "DataHelper.JSON", "GlobalVariable.DEFAULT_TIMEOUT", "GlobalVariable.LONG_TIMEOUT", "smartOR", "baseOR", "CossScreenFrame", "FailureHandling.STOP_ON_FAILURE".
 ---
 
 # Katalon / iPipeline Code Review
@@ -27,32 +27,56 @@ If the file is NOT in the iPipeline codebase (e.g., generic Groovy script), defe
    |---|---|
    | User pasted code inline | Review the pasted code |
    | User named a specific file/path | Read and review that file |
-   | User shared a PR/branch/diff | Review that diff |
-   | User said "review my changes today" or similar temporal phrase | Use `git log --since='1 day ago' --name-only --pretty=format:` then diff each file |
-   | **Default — no target named** | **Review current pending git changes (see below)** |
+   | User shared a PR URL | Ask for `gh pr diff <N>` output if available, otherwise ask user to paste the diff |
+   | User said "review my changes today" or temporal phrase | Use `git log --since='1 day ago' --name-only --pretty=format:` then diff each file |
+   | **Default — no target named** | **Review the full PR-equivalent scope (see below)** |
 
-   **Default git-diff workflow** (when no target is specified):
+   **Default workflow — "PR-equivalent" scope:**
+
+   The goal is to review *everything this PR would introduce when opened*: committed-but-not-yet-merged changes on the current branch PLUS any uncommitted local changes on top.
 
    ```bash
-   # 1. Check current working state
-   git status --short
+   # 1. Detect current branch and default (main/master) branch
+   git rev-parse --abbrev-ref HEAD                              # current branch name
+   git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null \
+       | sed 's@^refs/remotes/origin/@@'                        # default branch, or empty if no remote HEAD
 
-   # 2. Get all changes — staged, unstaged, and untracked
-   git diff HEAD                                           # tracked file changes
-   git ls-files --others --exclude-standard '*.groovy'     # untracked .groovy files
+   # If the above is empty, try common names in order: main, master, develop
+   for b in main master develop; do
+       git rev-parse --verify origin/$b >/dev/null 2>&1 && echo "$b" && break
+   done
    ```
+
+   ```bash
+   # 2. Once base branch is known (call it BASE), gather scope:
+   git log origin/$BASE..HEAD --oneline                         # commits on this branch
+   git diff origin/$BASE...HEAD                                 # committed changes vs base (3 dots = since merge-base)
+   git diff HEAD                                                # uncommitted on top
+   git ls-files --others --exclude-standard '*.groovy'          # untracked .groovy files
+   ```
+
+   **Branch-state matrix** — pick scope based on what's found:
+
+   | Current branch | Commits on branch | Uncommitted | Scope to review |
+   |---|---|---|---|
+   | Feature branch | Yes (≥1) | Yes | **Full PR equivalent**: `git diff origin/$BASE` + untracked |
+   | Feature branch | Yes (≥1) | No | **Committed only**: `git diff origin/$BASE...HEAD` |
+   | Feature branch | No | Yes | **Uncommitted only**: `git diff HEAD` + untracked |
+   | main/master/develop | — | Yes | **Uncommitted only**: `git diff HEAD` + untracked |
+   | main/master/develop | — | No | Reply: `No pending changes on default branch. Specify a file or check out a feature branch.` |
+   | Detached HEAD / no remote | — | — | Fallback to uncommitted only, prefix warning: `Cannot detect PR scope (detached HEAD or no remote). Reviewing uncommitted changes only.` |
 
    Then for each affected file:
    - **Filter to in-scope only**: `.groovy` files inside `Test Cases/`, `Keywords/ipipeline/`, `Scripts/`, `Test Listeners/`. Skip generated paths (`build/`, `bin/`, `.cache/`, `.gradle/`), reports, data files.
-   - **Untracked .groovy files** → read full content (no diff exists yet)
+   - **New files (untracked or added on branch)** → read full content
    - **Modified files** → focus on changed hunks + immediate context (±5 lines)
    - **Deleted files** → skip (nothing to review)
 
    **Edge cases for default mode:**
-   - `git status` shows no pending changes → respond: `No pending changes found. Make changes first, or share specific code to review.` Stop here.
-   - Pending changes are all out-of-scope (no .groovy in scope folders) → respond: `Pending changes are outside the iPipeline scope: <list of files>. Confirm if you want them reviewed anyway.` Wait for user.
-   - Very large diff (> 15 files or > 800 lines) → ask user to narrow down before reviewing: `Found <N> changed files / <M> lines pending. Review all, or narrow to a folder/file?`
-   - Working directory is not a git repo → respond: `Not in a git repository. Please specify a file or paste code to review.`
+   - Pending changes all out-of-scope (no .groovy in scope folders) → `Pending changes are outside the iPipeline scope: <list of files>. Confirm if you want them reviewed anyway.` Wait for user.
+   - Very large scope (> 15 files or > 800 lines) → `Found <N> changed files / <M> lines across <K> commits. Review all, narrow to a folder, or limit to last commit (git diff HEAD~1)?`
+   - Working directory is not a git repo → `Not in a git repository. Please specify a file or paste code to review.`
+   - Base branch detection failed completely → ask user: `Cannot detect default branch. Is it 'main', 'master', 'develop', or other?`
 
 2. **Identify the artifact type** (per file):
    - `Test Cases/Clients/<Client>/...` → test case mode
@@ -283,10 +307,12 @@ VERDICT: REQUEST CHANGES | Risk: Medium | 3 issues (1🔴 2🟡)
 ```
 
 **Scope guide** (first line — tells reader what was reviewed):
-- `SCOPE: pending changes — 3 files, 87 lines` (default git-diff mode)
+- `SCOPE: PR equivalent on feature/AUTOKAT-794 — 5 commits + 1 uncommitted, 4 files, 142 lines` (default, feature branch with uncommitted)
+- `SCOPE: branch commits only — 3 commits on feature/X vs origin/main, 2 files, 87 lines` (committed, no uncommitted)
+- `SCOPE: uncommitted only — 2 files, 34 lines` (on main/master, or branch w/o commits yet)
 - `SCOPE: <file path>` (single file specified)
 - `SCOPE: pasted snippet (~40 lines)` (inline code)
-- `SCOPE: PR #1234 diff` (PR review)
+- `SCOPE: PR #1234 diff (from user-pasted gh pr diff)` (PR review)
 
 When reviewing multiple files at once (default mode), order issues by severity first, then by file alphabetically. Don't add per-file headers — the `file:line` prefix on each issue is enough.
 

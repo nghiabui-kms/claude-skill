@@ -1,0 +1,18 @@
+{
+  "name": "igo-katalon",
+  "version": "0.1.0",
+  "description": "Katalon/Groovy automation skills for the iGO.UI.Tests iPipeline project. Includes code review, test scaffolding, failure analysis, Jira intake, convention linting, and 10+ more skills.",
+  "author": {
+    "name": "iPipeline Automation Team"
+  },
+  "repository": "https://github.com/nghiabui-kms/claude-skill",
+  "license": "Internal",
+  "keywords": [
+    "katalon",
+    "groovy",
+    "automation",
+    "ipipeline",
+    "qa",
+    "testing"
+  ]
+}
