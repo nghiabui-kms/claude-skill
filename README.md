@@ -19,7 +19,7 @@ Distributed as a [Claude Code plugin](https://docs.claude.com/en/docs/claude-cod
 /plugin marketplace add nghiabui-kms/claude-skill
 
 # 2. Install the plugin
-/plugin install igo-katalon@igo-team
+/plugin install igo-katalon@ipipeline-automation-marketplace
 ```
 
 That's it. Skills become available as `/igo-katalon:<skill-name>` (e.g., `/igo-katalon:katalon-code-review`).
