@@ -1,14 +1,14 @@
 {
-  "name": "ipipeline-automation-marketplace",
+  "name": "katalon-automation-marketplace",
   "owner": {
-    "name": "iPipeline Automation Team"
+    "name": "Katalon Automation Team"
   },
-  "description": "Internal marketplace for iPipeline automation team",
+  "description": "Internal marketplace for Katalon Automation team",
   "plugins": [
     {
-      "name": "igo-katalon",
+      "name": "katalon-automation",
       "source": "./",
-      "description": "Katalon/Groovy automation skills for the iGO.UI.Tests iPipeline project"
+      "description": "Katalon/Groovy automation skills for the Katalon automation project"
     }
   ]
 }

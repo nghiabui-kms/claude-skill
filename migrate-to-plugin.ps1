@@ -1,6 +1,6 @@
 # migrate-to-plugin.ps1
 # Remove junction-based skill installs from ~/.claude/skills/ so they don't
-# conflict with the new plugin-based install (/igo-katalon:<skill>).
+# conflict with the new plugin-based install (/katalon-automation:<skill>).
 #
 # Safe to run multiple times. Only removes junctions/symlinks — never deletes
 # real folders.
@@ -14,7 +14,7 @@ $repoRoot     = $PSScriptRoot
 $skillsSource = Join-Path $repoRoot "skills"
 $claudeSkills = Join-Path $env:USERPROFILE ".claude\skills"
 
-Write-Host "iGO Katalon — migrate junction install to plugin install" -ForegroundColor Cyan
+Write-Host "Katalon Automation — migrate junction install to plugin install" -ForegroundColor Cyan
 Write-Host "Source:  $skillsSource"
 Write-Host "Cleanup: $claudeSkills`n"
 
@@ -87,8 +87,8 @@ Write-Host "----------------------------------------`n" -ForegroundColor Cyan
 Write-Host "Next steps to complete plugin migration:" -ForegroundColor Cyan
 Write-Host "  1. In Claude Code:"
 Write-Host "       /plugin marketplace add <your-org>/claude-skill"
-Write-Host "       /plugin install igo-katalon@igo-team"
+Write-Host "       /plugin install katalon-automation@katalon-automation-team"
 Write-Host "  2. Verify:"
 Write-Host "       /plugin list"
 Write-Host "  3. Try a skill:"
-Write-Host "       /igo-katalon:katalon-code-review`n"
+Write-Host "       /katalon-automation:katalon-code-review`n"

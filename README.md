@@ -1,6 +1,6 @@
-# igo-katalon (Claude Code plugin)
+# katalon-automation (Claude Code plugin)
 
-Team Claude skills for the iGO.UI.Tests automation project — Katalon/Groovy code review, test scaffolding, failure analysis, Jira intake, and 10+ more.
+Team Claude skills for the Katalon.UI.Tests automation project — Katalon/Groovy code review, test scaffolding, failure analysis, Jira intake, and 10+ more.
 
 Distributed as a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) with `.claude-plugin/plugin.json`. The legacy junction-based install (`install.ps1` / `install.sh`) is kept as a fallback.
 
@@ -19,15 +19,15 @@ Distributed as a [Claude Code plugin](https://docs.claude.com/en/docs/claude-cod
 /plugin marketplace add nghiabui-kms/claude-skill
 
 # 2. Install the plugin
-/plugin install igo-katalon@ipipeline-automation-marketplace
+/plugin install katalon-automation@katalon-automation-marketplace
 ```
 
-That's it. Skills become available as `/igo-katalon:<skill-name>` (e.g., `/igo-katalon:katalon-code-review`).
+That's it. Skills become available as `/katalon-automation:<skill-name>` (e.g., `/katalon-automation:katalon-code-review`).
 
 ### Updating
 
 ```bash
-/plugin update igo-katalon
+/plugin update katalon-automation
 /reload-plugins
 ```
 
@@ -71,7 +71,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-With this method, skills are unnamespaced — `/katalon-code-review` instead of `/igo-katalon:katalon-code-review`.
+With this method, skills are unnamespaced — `/katalon-code-review` instead of `/katalon-automation:katalon-code-review`.
 
 ## Skills overview
 
@@ -93,7 +93,7 @@ With this method, skills are unnamespaced — `/katalon-code-review` instead of 
 | `katalon-testscript-generator` | Generate boilerplate test scripts |
 | `katalon-workflow-router` | Route requests to the right skill |
 
-Invoke any with `/igo-katalon:<skill-name>` (plugin mode) or just `/<skill-name>` (fallback junction mode).
+Invoke any with `/katalon-automation:<skill-name>` (plugin mode) or just `/<skill-name>` (fallback junction mode).
 
 ## Repo structure
 
@@ -117,11 +117,11 @@ claude-skill/
 
 | Symptom | Resolution |
 |---|---|
-| `/igo-katalon:...` doesn't autocomplete | Run `/reload-plugins`. If still missing, check `/plugin list` shows `igo-katalon`. |
-| `Plugin not found in marketplace` | Verify `/plugin marketplace list` shows `igo-team`. Re-add with `/plugin marketplace add <your-org>/claude-skill`. |
+| `/katalon-automation:...` doesn't autocomplete | Run `/reload-plugins`. If still missing, check `/plugin list` shows `katalon-automation`. |
+| `Plugin not found in marketplace` | Verify `/plugin marketplace list` shows `katalon-automation-team`. Re-add with `/plugin marketplace add <your-org>/claude-skill`. |
 | Old `/katalon-code-review` (without prefix) still works alongside plugin | You have both junction install + plugin install. Run `migrate-to-plugin.ps1` to clean up. |
 | `Plugin not loading` after edit | Run `/reload-plugins`. If issue persists, check `plugin.json` is valid JSON and `name` matches across plugin.json and marketplace.json. |
-| Claude doesn't follow the skill | Rephrase request with more keywords from the skill's description, or invoke manually via `/igo-katalon:<skill>`. |
+| Claude doesn't follow the skill | Rephrase request with more keywords from the skill's description, or invoke manually via `/katalon-automation:<skill>`. |
 
 ## Contributing
 
@@ -129,4 +129,4 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md). The skill authoring rules are unchange
 
 ## License
 
-Internal — for iGO team use only.
+Internal — for Katalon Automation team use only.

@@ -1,11 +1,11 @@
 ---
 name: katalon-step-renumber
-description: Renumber "Step N:" labels in iPipeline/Katalon Groovy test scripts so they run sequentially from 1, with sub-numbering N.M for steps nested inside `if (true) { ... }` blocks. Use whenever the user asks to fix, correct, renumber, reorder, resequence, or clean up step numbers in a test script — including phrasings like "step numbers are off", "Step 7 is duplicated", "shift the steps", "the numbering is wrong after I added a step", "fix the test step numbering", or any time a Groovy/iPipeline test file is shared and the step labels look wrong. Also use proactively when reviewing such a file and noticing duplicate or out-of-order `"Step N:"` labels.
+description: Renumber "Step N:" labels in Katalon Groovy test scripts so they run sequentially from 1, with sub-numbering N.M for steps nested inside `if (true) { ... }` blocks. Use whenever the user asks to fix, correct, renumber, reorder, resequence, or clean up step numbers in a test script — including phrasings like "step numbers are off", "Step 7 is duplicated", "shift the steps", "the numbering is wrong after I added a step", "fix the test step numbering", or any time a Groovy/Katalon test file is shared and the step labels look wrong. Also use proactively when reviewing such a file and noticing duplicate or out-of-order `"Step N:"` labels.
 ---
 
 # katalon-step-renumber
 
-Fixes `"Step N:"` labels in iPipeline / Katalon / Groovy test scripts.
+Fixes `"Step N:"` labels in Katalon / Groovy test scripts.
 
 ## ⚠️ Critical: ALWAYS use the bundled script
 
@@ -115,6 +115,6 @@ The output should show a clean sequential run: `Step 1`, `Step 2`, `Step 3`, …
 
 ## Known limitations to mention if they matter
 
-- Brace counting is naive — braces inside string literals or comments are still counted. iPipeline/Katalon test scripts in practice don't put `{` or `}` inside strings/comments, so this is fine. If the file looks unusual, warn the user.
+- Brace counting is naive — braces inside string literals or comments are still counted. Katalon test scripts in practice don't put `{` or `}` inside strings/comments, so this is fine. If the file looks unusual, warn the user.
 - Only `if (true)` is special-cased. Other always-true wrappers (e.g. `if (1 == 1)`) are not.
 - The regex matches `"Step <digits>(.<digits>)?:` — labels with letters (e.g. `"Step 5a:"`) or other prefixes (e.g. `"VP: ..."`) are ignored, which is intentional.

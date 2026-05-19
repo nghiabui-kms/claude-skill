@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Renumber "Step N:" labels in Groovy/iPipeline test scripts.
+Renumber "Step N:" labels in Groovy/Katalon test scripts.
 
 Rules:
   - Top-level "Step N:" labels are renumbered sequentially: 1, 2, 3, ...

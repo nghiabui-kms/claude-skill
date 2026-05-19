@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Renumber "Step N:" labels in iPipeline/Groovy test scripts.
+    Renumber "Step N:" labels in Katalon/Groovy test scripts.
 
 .DESCRIPTION
     Rules:

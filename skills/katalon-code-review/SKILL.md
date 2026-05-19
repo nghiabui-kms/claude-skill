@@ -1,23 +1,23 @@
 ---
 name: katalon-code-review
-description: Reviews Groovy/Katalon test code in the iPipeline framework — test cases under Test Cases/Clients/, page objects under Keywords/ipipeline/pages/, and PR diffs touching them. **Default behavior when no file is specified: detect the current git branch and review the full PR-equivalent scope — all commits on the feature branch since branching from main/master PLUS any uncommitted changes on top. On main/master itself, reviews uncommitted only.** Enforces team-specific rules — completeAllRequiredFields for all form filling, Page.As() for all page interactions, Perform.* over WebUI.*, CommonPage → ClientCommonPage → SpecificPage inheritance, "Step N:" / "VP:" markers, JSON-driven data from DataStorage/Seeds/, plus the team's 12 recurring review issues. Use whenever the user shares any .groovy file from this codebase, a PR/diff touching Test Cases/ or Keywords/ipipeline/, or asks "review", "check", "audit", "looks good?", "feedback", "review my changes", "review my work", "review my PR", "review my branch" — even without an explicit file/path. Triggers on identifiers like "Perform.", "Page.As", "completeAllRequiredFields", "completeRequiredField", "ipipeline.pages", "CommonPage", "ClientCommonPage", "DataHelper.JSON", "GlobalVariable.DEFAULT_TIMEOUT", "GlobalVariable.LONG_TIMEOUT", "smartOR", "baseOR", "CossScreenFrame", "FailureHandling.STOP_ON_FAILURE".
+description: Reviews Groovy/Katalon test code in the Katalon framework — test cases under Test Cases/Clients/, page objects under Keywords/katalon/pages/, and PR diffs touching them. **Default behavior when no file is specified: detect the current git branch and review the full PR-equivalent scope — all commits on the feature branch since branching from main/master PLUS any uncommitted changes on top. On main/master itself, reviews uncommitted only.** Enforces team-specific rules — completeAllRequiredFields for all form filling, Page.As() for all page interactions, Perform.* over WebUI.*, CommonPage → ClientCommonPage → SpecificPage inheritance, "Step N:" / "VP:" markers, JSON-driven data from DataStorage/Seeds/, plus the team's 12 recurring review issues. Use whenever the user shares any .groovy file from this codebase, a PR/diff touching Test Cases/ or Keywords/katalon/, or asks "review", "check", "audit", "looks good?", "feedback", "review my changes", "review my work", "review my PR", "review my branch" — even without an explicit file/path. Triggers on identifiers like "Perform.", "Page.As", "completeAllRequiredFields", "completeRequiredField", "katalon.pages", "CommonPage", "ClientCommonPage", "DataHelper.JSON", "GlobalVariable.DEFAULT_TIMEOUT", "GlobalVariable.LONG_TIMEOUT", "smartOR", "baseOR", "CossScreenFrame", "FailureHandling.STOP_ON_FAILURE".
 ---
 
-# Katalon / iPipeline Code Review
+# Katalon Code Review
 
-Review Groovy code in the **iPipeline Katalon framework** (project `iGO.UI.Tests`). The framework wraps Katalon with custom abstractions — `Perform.*` over `WebUI.*`, `Page.As()` factory, `locator()` Playwright-style selectors, `completeAllRequiredFields` data-driven form filling. Generic Katalon advice does not apply; review against the team's specific rules below.
+Review Groovy code in the **Katalon framework** (project `Katalon.UI.Tests`). The framework wraps Katalon with custom abstractions — `Perform.*` over `WebUI.*`, `Page.As()` factory, `locator()` Playwright-style selectors, `completeAllRequiredFields` data-driven form filling. Generic Katalon advice does not apply; review against the team's specific rules below.
 
 ## When to use this skill
 
 Trigger in any of these situations:
 
-- User shares a `.groovy` file from `Test Cases/Clients/` or `Keywords/ipipeline/`
+- User shares a `.groovy` file from `Test Cases/Clients/` or `Keywords/katalon/`
 - User shares a PR link, diff, or `git diff` output touching those folders
 - User asks "review", "check", "audit", "feedback", "looks good?"
 - User asks "review my changes", "review my work", "review what I have", or any review request **without naming a specific file** — default to reviewing current git working state
-- Conversation already involves iPipeline and the user shares any Groovy snippet
+- Conversation already involves Katalon and the user shares any Groovy snippet
 
-If the file is NOT in the iPipeline codebase (e.g., generic Groovy script), defer to the user — confirm whether iPipeline-specific rules apply.
+If the file is NOT in the Katalon codebase (e.g., generic Groovy script), defer to the user — confirm whether Katalon-specific rules apply.
 
 ## Procedure
 
@@ -67,22 +67,22 @@ If the file is NOT in the iPipeline codebase (e.g., generic Groovy script), defe
    | Detached HEAD / no remote | — | — | Fallback to uncommitted only, prefix warning: `Cannot detect PR scope (detached HEAD or no remote). Reviewing uncommitted changes only.` |
 
    Then for each affected file:
-   - **Filter to in-scope only**: `.groovy` files inside `Test Cases/`, `Keywords/ipipeline/`, `Scripts/`, `Test Listeners/`. Skip generated paths (`build/`, `bin/`, `.cache/`, `.gradle/`), reports, data files.
+   - **Filter to in-scope only**: `.groovy` files inside `Test Cases/`, `Keywords/katalon/`, `Scripts/`, `Test Listeners/`. Skip generated paths (`build/`, `bin/`, `.cache/`, `.gradle/`), reports, data files.
    - **New files (untracked or added on branch)** → read full content
    - **Modified files** → focus on changed hunks + immediate context (±5 lines)
    - **Deleted files** → skip (nothing to review)
 
    **Edge cases for default mode:**
-   - Pending changes all out-of-scope (no .groovy in scope folders) → `Pending changes are outside the iPipeline scope: <list of files>. Confirm if you want them reviewed anyway.` Wait for user.
+   - Pending changes all out-of-scope (no .groovy in scope folders) → `Pending changes are outside the Katalon scope: <list of files>. Confirm if you want them reviewed anyway.` Wait for user.
    - Very large scope (> 15 files or > 800 lines) → `Found <N> changed files / <M> lines across <K> commits. Review all, narrow to a folder, or limit to last commit (git diff HEAD~1)?`
    - Working directory is not a git repo → `Not in a git repository. Please specify a file or paste code to review.`
    - Base branch detection failed completely → ask user: `Cannot detect default branch. Is it 'main', 'master', 'develop', or other?`
 
 2. **Identify the artifact type** (per file):
    - `Test Cases/Clients/<Client>/...` → test case mode
-   - `Keywords/ipipeline/pages/common/*` → common page object mode
-   - `Keywords/ipipeline/pages/<client>/*` → client page object mode
-   - `Keywords/ipipeline/core/*` or `common/helpers/*` → framework mode (most strict)
+   - `Keywords/katalon/pages/common/*` → common page object mode
+   - `Keywords/katalon/pages/<client>/*` → client page object mode
+   - `Keywords/katalon/core/*` or `common/helpers/*` → framework mode (most strict)
    - PR/diff → review only changed lines + immediate context
 
 3. **Determine mode**:
@@ -157,7 +157,7 @@ Perform.verifyElement(lblTitle, Expectation.Visible, defaultTimeout, FailureHand
 
 **Bad** (skip the client tier):
 ```groovy
-// Keywords/ipipeline/pages/morganstanley/FundingPage.groovy
+// Keywords/katalon/pages/morganstanley/FundingPage.groovy
 class FundingPage extends CommonPage { ... }
 ```
 
@@ -343,7 +343,7 @@ Optional trailing `NOTE:` line **only if there is non-obvious insight** (e.g., "
 - **Diff too narrow** — if ±3 lines around a change is all that's visible, don't speculate about hidden code. Note: `Cannot verify <X> without seeing the full method`.
 - **Test case file is short** — if the file only has `"PREPARATION"` and `"TEST STEPS"` markers with one step, this is likely a draft. Note `Draft state — incomplete` and only flag structural blockers.
 - **Generated/recorder code** — if locators are clearly auto-generated (huge absolute XPath, `.css-1a2b3c`), flag for refactor before merge.
-- **Framework code** (`Keywords/ipipeline/core/*`) — apply stricter scrutiny: param types mandatory, Groovydoc mandatory, no `def`, no unjustified retry.
+- **Framework code** (`Keywords/katalon/core/*`) — apply stricter scrutiny: param types mandatory, Groovydoc mandatory, no `def`, no unjustified retry.
 - **Legacy file assessment** — if user says "this is legacy, just assess", use `COMMENT-ONLY` verdict and focus on flaky-risk only.
 
 ## What this skill does NOT do
@@ -351,7 +351,7 @@ Optional trailing `NOTE:` line **only if there is non-obvious insight** (e.g., "
 - Does not auto-fix code — only suggests; user applies changes.
 - Does not run tests — for execution, use `katalon-execute-and-fix`.
 - Does not analyze failure logs — use `katalon-failure-analyzer`.
-- Does not review non-iPipeline Groovy (e.g., generic scripts outside this project).
+- Does not review non-Katalon Groovy (e.g., generic scripts outside this project).
 
 ## References
 

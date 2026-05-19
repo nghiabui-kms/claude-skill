@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# renumber_steps.sh — renumber "Step N:" labels in iPipeline/Katalon Groovy test scripts.
+# renumber_steps.sh — renumber "Step N:" labels in Katalon Groovy test scripts.
 #
 # Uses Perl, which is pre-installed on macOS (every version) and virtually every Linux distro.
 # No Python or other dependencies required.
@@ -15,7 +15,7 @@ show_usage() {
   cat >&2 <<'EOF'
 Usage: renumber_steps.sh <file> [--dry-run] [-o <output>]
 
-Renumber "Step N:" labels in a Groovy/iPipeline test script:
+Renumber "Step N:" labels in a Groovy/Katalon test script:
   - Top-level "Step N:" labels become 1, 2, 3, ...
   - Steps inside an `if (true) { ... }` block become "Step N.M:"
     (N = most recent top-level step, M = 1, 2, 3, ... inside the block)
