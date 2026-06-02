@@ -27,7 +27,7 @@ If the file is NOT in the Katalon codebase (e.g., generic Groovy script), defer 
    |---|---|
    | User pasted code inline | Review the pasted code |
    | User named a specific file/path | Read and review that file |
-   | User shared a PR URL | Ask for `gh pr diff <N>` output if available, otherwise ask user to paste the diff |
+   | User shared a PR URL or PR number | Run `gh pr diff <N>` directly; only ask user to paste the diff if the command fails |
    | User said "review my changes today" or temporal phrase | Use `git log --since='1 day ago' --name-only --pretty=format:` then diff each file |
    | **Default — no target named** | **Review the full PR-equivalent scope (see below)** |
 
@@ -36,19 +36,22 @@ If the file is NOT in the Katalon codebase (e.g., generic Groovy script), defer 
    The goal is to review *everything this PR would introduce when opened*: committed-but-not-yet-merged changes on the current branch PLUS any uncommitted local changes on top.
 
    ```bash
-   # 1. Detect current branch and default (main/master) branch
-   git rev-parse --abbrev-ref HEAD                              # current branch name
-   git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null \
-       | sed 's@^refs/remotes/origin/@@'                        # default branch, or empty if no remote HEAD
+   # 1. Detect current branch name
+   git rev-parse --abbrev-ref HEAD
 
-   # If the above is empty, try common names in order: main, master, develop
+   # 2. Determine base branch — prefer the real PR target over heuristics:
+   gh pr view --json baseRefName -q .baseRefName 2>/dev/null   # use this if non-empty
+   # If empty, fall back to detecting from remote HEAD:
+   git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'
+   # If still empty, probe common names in order:
    for b in main master develop; do
        git rev-parse --verify origin/$b >/dev/null 2>&1 && echo "$b" && break
    done
    ```
 
    ```bash
-   # 2. Once base branch is known (call it BASE), gather scope:
+   # 3. Once base branch is known (call it BASE), fetch to avoid stale ref, then gather scope:
+   git fetch origin $BASE --quiet
    git log origin/$BASE..HEAD --oneline                         # commits on this branch
    git diff origin/$BASE...HEAD                                 # committed changes vs base (3 dots = since merge-base)
    git diff HEAD                                                # uncommitted on top
@@ -87,7 +90,7 @@ If the file is NOT in the Katalon codebase (e.g., generic Groovy script), defer 
 
 3. **Determine mode**:
    - Default: **pragmatic** (flag 🔴 + 🟡 only)
-   - Switch to **strict** if user wrote "strict", "thorough", "audit", or invoked `/katalon-code-review strict`
+   - Switch to **strict** if user wrote "strict", "thorough", or invoked `/katalon-code-review strict`
 
 4. **Run checks in order**: hard-rule blockers → recurring-issue warnings → (strict only) suggestions
 
@@ -95,9 +98,11 @@ If the file is NOT in the Katalon codebase (e.g., generic Groovy script), defer 
 
 6. **End with a verdict**: `APPROVE` / `REQUEST CHANGES` / `COMMENT-ONLY`
 
-## The 4 hard rules (🔴 Blockers)
+## The 9 hard rules (🔴 Blockers)
 
 ### Rule 1: Form filling MUST use `completeAllRequiredFields`
+
+**Why it matters:** Manual field-by-field calls couple test logic to UI layout — a renamed label or added field breaks the test silently and leaves no traceability back to the data source.
 
 Manual sequences of `Perform.click` / `Perform.inputText` / `Perform.selectDropdown` to fill form fields are forbidden. All form data must flow through the data-driven dispatcher.
 
@@ -116,6 +121,8 @@ Page.As(SomePage).completeAllRequiredFields(data.SomeScreen.Fields)
 
 ### Rule 2: Page interaction MUST use `Page.As()`
 
+**Why it matters:** Direct instantiation bypasses the factory's scope and lifecycle management, making cross-frame and client-context handling inconsistent and causing hard-to-reproduce failures.
+
 Direct page instantiation or static factories are forbidden in test cases.
 
 **Bad:**
@@ -130,6 +137,8 @@ Page.As(LoginPage).logInBySimulator(creds, data)
 ```
 
 ### Rule 3: `WebUI.*` ONLY when `Perform.*` lacks a wrapper
+
+**Why it matters:** `Perform.*` adds retry logic, uniform failure handling, and timeout normalization. Bypassing it via raw `WebUI.*` skips built-in waits and produces inconsistent failure messages, causing intermittent failures that are hard to diagnose.
 
 If `Perform` has the operation, use it. Falling back to raw `WebUI.*` is only allowed for native operations Perform doesn't wrap.
 
@@ -151,6 +160,8 @@ Perform.verifyElement(lblTitle, Expectation.Visible, defaultTimeout, FailureHand
 
 ### Rule 4: Inheritance chain — `CommonPage` → `ClientCommonPage` → `SpecificPage`
 
+**Why it matters:** Skipping the client tier loses client-specific helpers and default configurations, forcing duplicated overrides and making page objects unable to access client context (e.g., client-specific frame handling, base URLs, shared selectors).
+
 - Pages in `pages/common/*` extend `CommonPage`
 - Client-common pages in `pages/<client>/<Client>CommonPage.groovy` extend `CommonPage`
 - Specific pages in `pages/<client>/*` extend `<Client>CommonPage` (NOT `CommonPage` directly)
@@ -165,8 +176,6 @@ class FundingPage extends CommonPage { ... }
 ```groovy
 class FundingPage extends MorganStanleyCommonPage { ... }
 ```
-
-## Additional 🔴 Blockers (test case structure)
 
 ### Rule 5: Test case MUST have `"Step N:"` and `"VP:"` markers
 
@@ -289,22 +298,27 @@ These patterns are intentional in this codebase — never flag:
 
 ## Output format
 
-Respond using exactly this structure. Severity emojis only — no `BLOCKER`/`WARNING` words (the emoji conveys it):
+Two modes: **Markdown** (default) and **HTML** (when user asks to "xuất file", "save", "report", or "html").
+
+### Markdown (default)
+
+Respond using exactly this 3-part structure. Severity emojis only — no `BLOCKER`/`WARNING` words.
+
+**Part (a) — Header (2 lines):**
 
 ```
 SCOPE: <what was reviewed — see scope guide below>
 VERDICT: REQUEST CHANGES | Risk: Medium | 3 issues (1🔴 2🟡)
-
-🔴 <file>:<line> — <category>
-   <1-line why>
-   - <bad code, single line if possible>
-   + <good code>
-
-🟡 <file>:<line> — <category>
-   <1-line why>
-   - <bad>
-   + <good>
 ```
+
+**Part (b) — Summary table:**
+
+| Severity | Location | Description |
+|---|---|---|
+| 🔴 | `FundingPage.groovy:42` | Form filled manually instead of `completeAllRequiredFields` |
+| 🟡 | `FundingPage.groovy:58` | Missing Groovydoc on new public method |
+
+**Part (c) — Detailed findings**: one block per issue, ordered by severity then file alphabetically. Each block consists of: severity emoji + `file:line — Rule/Issue name` on the first line; a 1-line reason on the second line; then a ` ```diff ` fence with `- bad` and `+ good` lines. See the **Example** section below for a fully rendered instance.
 
 **Scope guide** (first line — tells reader what was reviewed):
 - `SCOPE: PR equivalent on feature/AUTOKAT-794 — 5 commits + 1 uncommitted, 4 files, 142 lines` (default, feature branch with uncommitted)
@@ -312,31 +326,105 @@ VERDICT: REQUEST CHANGES | Risk: Medium | 3 issues (1🔴 2🟡)
 - `SCOPE: uncommitted only — 2 files, 34 lines` (on main/master, or branch w/o commits yet)
 - `SCOPE: <file path>` (single file specified)
 - `SCOPE: pasted snippet (~40 lines)` (inline code)
-- `SCOPE: PR #1234 diff (from user-pasted gh pr diff)` (PR review)
+- `SCOPE: PR #1234 diff (gh pr diff)` (PR review)
 
 When reviewing multiple files at once (default mode), order issues by severity first, then by file alphabetically. Don't add per-file headers — the `file:line` prefix on each issue is enough.
 
-Optional trailing `NOTE:` line **only if there is non-obvious insight** (e.g., "Issue #1 is the only flaky risk; the other two are maintenance"). Skip if the issue list speaks for itself.
+**Passed checks line** — always present, one line at the very end:
 
-**Strict mode adds at the end:**
 ```
-🟢 <file>:<line> — <category>
-   <1-line why>
-   - <bad>
-   + <good>
-
 ✓ Passed: hard rules · 12 recurring · selector patterns · timeout usage
 ```
 
+**Strict mode** adds 🟢 finding blocks (same format as Part c) between the detailed findings and the passed line.
+
+Optional `NOTE:` line after the passed line, **only if there is non-obvious insight** (e.g., "Issue #1 is the only flaky risk; the other two are maintenance"). Skip if the issue list speaks for itself.
+
+### HTML (when user requests export)
+
+When the user asks to "xuất file", "save", "report", or "html", write a standalone `.html` file (e.g., `review-AUTOKAT-794.html`) that can be opened in any browser. Required structure:
+
+- **Header**: verdict pill (green = APPROVE, amber = COMMENT-ONLY, red = REQUEST CHANGES) + scope string
+- **Metric cards**: Blockers count · Warnings count · Files reviewed
+- **Summary table**: same columns as Markdown Part (b)
+- **Finding cards**: one card per issue; left border color red (🔴) or amber (🟡); contains rule/issue name, file:line, 1-line why, and a diff block with red background for `-` lines and green background for `+` lines
+- Inline CSS only — no external dependencies
+
+Default is always Markdown; generate HTML only when explicitly requested.
+
 **Verdict guide:**
-- `APPROVE` — zero blockers, at most 1 minor warning
+- `APPROVE` — zero blockers, at most 1 warning
+- `COMMENT-ONLY` — zero blockers + exactly 2 warnings; OR reviewing legacy code at user's request; OR diff context is insufficient to judge
 - `REQUEST CHANGES` — any 🔴 blocker, or 3+ warnings
-- `COMMENT-ONLY` — used when reviewing legacy code at user's request, or when diff context is insufficient
 
 **Risk guide:**
 - `Low` — no flaky risk, only style/clarity
 - `Medium` — possible flakiness or maintainability issue
 - `High` — guaranteed flakiness (e.g., infinity loop, swallowed exception in core path)
+
+## Example
+
+**Input code** (`Test Cases/Clients/Acme/ACME-100_AUTOKAT-200.groovy`, new file):
+
+```groovy
+"PREPARATION"
+def creds = DataHelper.JSON.render("DataStorage/Seeds/Acme/ACME-100.json", [:])
+def data  = DataHelper.JSON.render("DataStorage/Seeds/Acme/ACME-100.json", [:])
+
+"TEST STEPS"
+Page.As(LoginPage).logInBySimulator(creds, data)
+
+Perform.inputText(locator("label:text-is('First Name') + input"), "John")
+Perform.inputText(locator("label:text-is('Last Name') + input"), "Doe")
+Perform.selectDropdown(locator("label:text-is('State') + select"), "CA")
+Perform.click(btnSubmit)
+
+Page.As(ConfirmationPage).verifyCurrentPageIsActive(data.PageName)
+```
+
+**Review output:**
+
+SCOPE: pasted snippet (~14 lines)
+VERDICT: REQUEST CHANGES | Risk: Medium | 3 issues (2🔴 1🟡)
+
+| Severity | Location | Description |
+|---|---|---|
+| 🔴 | snippet:8–10 | Form filled manually instead of `completeAllRequiredFields` |
+| 🔴 | snippet:6–13 | Missing `"Step N:"` and `"VP:"` markers throughout |
+| 🟡 | snippet:8–10 | Check if field values from `data.*` need `escapeSelector()` |
+
+🔴 snippet:8–10 — Rule 1: completeAllRequiredFields
+   Three manual Perform calls replace what the data-driven dispatcher should own; breaks when a field is added or renamed in the form.
+
+```diff
+- Perform.inputText(locator("label:text-is('First Name') + input"), "John")
+- Perform.inputText(locator("label:text-is('Last Name') + input"), "Doe")
+- Perform.selectDropdown(locator("label:text-is('State') + select"), "CA")
+- Perform.click(btnSubmit)
++ Page.As(ApplicantPage).completeAllRequiredFields(data.ApplicantScreen.Fields)
+```
+
+🔴 snippet:6–13 — Rule 5: Missing Step/VP markers
+   None of the actions or the verification are wrapped in `"Step N:"` / `"VP:"` literals; Katalon report will show blank step names.
+
+```diff
++ "Step 1: Log in to the system"
+  Page.As(LoginPage).logInBySimulator(creds, data)
++ "Step 2: Complete applicant fields"
+  Page.As(ApplicantPage).completeAllRequiredFields(data.ApplicantScreen.Fields)
++ "VP: Verify confirmation page is shown"
+  Page.As(ConfirmationPage).verifyCurrentPageIsActive(data.PageName)
+```
+
+🟡 snippet:8–10 — Issue 9: escapeSelector check
+   Hardcoded string literals here are safe, but if these selectors reference dynamic `data.*` values in the real implementation, wrap them with `escapeSelector()` to guard against quotes or backslashes in data.
+
+```diff
+- locator("label:text-is('First Name') + input")
++ locator("label:text-is('" + escapeSelector(data.firstName) + "') + input")
+```
+
+✓ Passed: hard rules (3,4,6–9) · 12 recurring (1,2,3,4,5,6,7,8,10,11,12) · timeout usage
 
 ## Edge cases
 
