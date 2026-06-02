@@ -1,7 +1,8 @@
 {
   "name": "katalon-automation",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Katalon/Groovy automation skills for the Katalon automation project. Includes code review, test scaffolding, failure analysis, Jira intake, convention linting, and 10+ more skills.",
+  "skills": "skills/",
   "author": {
     "name": "Katalon Automation Team"
   },
